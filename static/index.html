@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Морской Бой</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Авторизация -->
+        <div id="auth-panel" class="panel">
+            <h2>Морской Бой</h2>
+            <div class="form-group">
+                <input type="text" id="username" placeholder="Имя пользователя">
+                <input type="password" id="password" placeholder="Пароль">
+                <div class="button-group">
+                    <button id="login-btn">Войти</button>
+                    <button id="register-btn">Регистрация</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Главный экран игры -->
+        <div id="game-screen" class="hidden">
+            <!-- Шапка с информацией -->
+            <div id="game-header">
+                <div id="player-info">
+                    <span id="player-name"></span>
+                    <span>Рейтинг: <span id="player-rating"></span></span>
+                    <span>Победы: <span id="player-wins"></span></span>
+                    <span>Поражения: <span id="player-losses"></span></span>
+                </div>
+                <button id="logout-btn">Выйти</button>
+            </div>
+
+            <div id="game-container">
+                <!-- Левый блок: верфь и управление -->
+                <div id="left-panel">
+                    <div class="panel">
+                        <h3>Флот</h3>
+                        <div id="shipyard">
+                            <!-- Корабли появятся здесь -->
+                        </div>
+                        <div id="ship-stats">
+                            <div>Размещено: <span id="placed-count">0</span>/10</div>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <h3>Управление</h3>
+                        <div class="button-group">
+                            <button id="rotate-btn">↻ Повернуть (R)</button>
+                            <button id="find-match-btn">Найти игру</button>
+                            <button id="ready-btn" disabled>Готов к бою!</button>
+                        </div>
+                        <div id="game-status">Расставьте корабли</div>
+                    </div>
+
+                    <div class="panel">
+                        <h3>Чат</h3>
+                        <div id="chat-messages"></div>
+                        <div class="chat-input">
+                            <input type="text" id="chat-input" placeholder="Сообщение...">
+                            <button id="send-chat-btn">Отправить</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Центр: игровые поля -->
+                <div id="center-panel">
+                    <div class="boards-container">
+                        <div class="board-wrapper">
+                            <h3>Ваше поле</h3>
+                            <div id="player-board" class="board"></div>
+                        </div>
+                        <div class="board-wrapper">
+                            <h3>Поле противника</h3>
+                            <div id="enemy-board" class="board"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Правый блок: лог и информация -->
+                <div id="right-panel">
+                    <div class="panel">
+                        <h3>Лог игры</h3>
+                        <div id="game-log"></div>
+                    </div>
+
+                    <div class="panel">
+                        <h3>Информация</h3>
+                        <div id="opponent-info">Противник: не найден</div>
+                        <div id="turn-info">Ход: ваш</div>
+                        <div id="room-info">Комната: -</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/battleship.js"></script>
+</body>
+</html>
