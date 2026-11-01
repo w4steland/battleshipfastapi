@@ -3,100 +3,334 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Морской Бой</title>
+    <title>Морской Бой // Battleship Arena</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
     <div id="app">
-        <!-- Авторизация -->
-        <div id="auth-panel" class="panel">
-            <h2>Морской Бой</h2>
-            <div class="form-group">
-                <input type="text" id="username" placeholder="Имя пользователя">
-                <input type="password" id="password" placeholder="Пароль">
-                <div class="button-group">
-                    <button id="login-btn">Войти</button>
-                    <button id="register-btn">Регистрация</button>
+        <!-- Верхняя панель (HUD) -->
+        <header id="top-navbar" class="hidden">
+            <div class="nav-brand">
+                <span class="radar-indicator"></span>
+                <span class="brand-title">BATTLESHIP</span>
+                <span class="brand-subtitle">// ТАКТИЧЕСКИЙ ШТАБ</span>
+            </div>
+
+            <div class="nav-profile">
+                <div class="user-pill">
+                    <span id="player-rank" class="rank-badge">Матрос</span>
+                    <span id="player-name" class="user-name">Игрок</span>
+                    <span class="elo-badge"><span id="player-elo">1000</span> ELO</span>
+                </div>
+                <div class="stats-pill">
+                    <span title="Победы">🏆 <strong id="player-wins">0</strong></span>
+                    <span class="stat-sep">/</span>
+                    <span title="Поражения">💀 <strong id="player-losses">0</strong></span>
+                    <span class="winrate-badge" id="player-winrate">0%</span>
+                </div>
+                <button id="leaderboard-btn" class="btn btn-outline btn-sm">Лидеры</button>
+                <button id="logout-btn" class="btn btn-ghost btn-sm">Выход</button>
+            </div>
+        </header>
+
+        <!-- Экран 1: Вход и Регистрация -->
+        <section id="auth-screen" class="view-screen">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <div class="radar-logo">
+                        <div class="radar-sweep"></div>
+                    </div>
+                    <h1>МОРСКОЙ БОЙ</h1>
+                    <p class="auth-subtitle">Тактический онлайн-симулятор морских сражений</p>
+                </div>
+
+                <div class="auth-tabs">
+                    <button id="tab-login" class="tab-btn active">Вход в систему</button>
+                    <button id="tab-register" class="tab-btn">Регистрация</button>
+                </div>
+
+                <form id="auth-form" onsubmit="return false;">
+                    <div class="input-group">
+                        <label for="auth-username">Позывной (логин)</label>
+                        <input type="text" id="auth-username" placeholder="Например: Admiral" autocomplete="username" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="auth-password">Секретный ключ (пароль)</label>
+                        <input type="password" id="auth-password" placeholder="Минимум 4 символа" autocomplete="current-password" required>
+                    </div>
+
+                    <div id="auth-error" class="alert-box alert-error hidden"></div>
+                    <div id="auth-success" class="alert-box alert-success hidden"></div>
+
+                    <button id="auth-submit-btn" class="btn btn-primary btn-block">Войти в штаб</button>
+                </form>
+
+                <div class="auth-footer">
+                    <span>PvP по WebSocket • Интеллектуальный ИИ • Рейтинг ELO</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Экран 2: Главное меню (Лобби) -->
+        <section id="lobby-screen" class="view-screen hidden">
+            <div class="lobby-container">
+                <div class="lobby-hero">
+                    <h2>Оперативный командный центр</h2>
+                    <p>Выберите боевой режим для развертывания эскадры</p>
+                </div>
+
+                <div class="mode-grid">
+                    <!-- Режим 1: Одиночная игра с ботом -->
+                    <div class="mode-card">
+                        <div class="mode-badge bot">Одиночный режим</div>
+                        <div class="mode-icon">🤖</div>
+                        <h3>Бой против ИИ</h3>
+                        <p>Сражение против тактического алгоритма. Отлично подходит для тренировки и оттачивания маневров.</p>
+                        
+                        <div class="difficulty-selector">
+                            <label class="diff-option">
+                                <input type="radio" name="bot-difficulty" value="smart" checked>
+                                <span class="diff-btn">
+                                    <strong>Адмирал</strong>
+                                    <small>Умный поиск и добивание</small>
+                                </span>
+                            </label>
+                            <label class="diff-option">
+                                <input type="radio" name="bot-difficulty" value="easy">
+                                <span class="diff-btn">
+                                    <strong>Матрос</strong>
+                                    <small>Базовый алгоритм</small>
+                                </span>
+                            </label>
+                        </div>
+
+                        <button id="start-bot-game-btn" class="btn btn-primary btn-block">
+                            Начать бой с ИИ
+                        </button>
+                    </div>
+
+                    <!-- Режим 2: Онлайн PvP -->
+                    <div class="mode-card">
+                        <div class="mode-badge pvp">Сетевой режим</div>
+                        <div class="mode-icon">🌐</div>
+                        <h3>Сетевой бой (PvP)</h3>
+                        <p>Битва в реальном времени с другим командиром по WebSocket. Победа повышает ваш ELO-рейтинг.</p>
+                        
+                        <div id="matchmaking-status-box" class="matchmaking-box hidden">
+                            <div class="searching-spinner"></div>
+                            <div class="searching-info">
+                                <span class="searching-title">Поиск соперника...</span>
+                                <span id="search-timer" class="searching-time">00:00</span>
+                            </div>
+                            <button id="cancel-search-btn" class="btn btn-ghost btn-sm">Отмена</button>
+                        </div>
+
+                        <button id="start-pvp-game-btn" class="btn btn-accent btn-block">
+                            Найти соперника онлайн
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Экран 3: Расстановка флота (Верфь) -->
+        <section id="placement-screen" class="view-screen hidden">
+            <div class="placement-layout">
+                <!-- Панель управления флотом -->
+                <div class="dock-panel">
+                    <div class="panel-header">
+                        <h3>Боевой арсенал</h3>
+                        <span id="dock-counter" class="dock-counter-badge">0 / 10</span>
+                    </div>
+
+                    <p class="dock-hint">Кликните по кораблю или перетащите его на карту. Клавиша <strong>R</strong> — поворот.</p>
+
+                    <div id="shipyard-dock" class="shipyard-list">
+                        <!-- Корабли генерируются через JS -->
+                    </div>
+
+                    <div class="dock-actions">
+                        <button id="rotate-ship-btn" class="btn btn-secondary btn-block">
+                            ↻ Повернуть корабль (R)
+                        </button>
+                        <div class="btn-group-2">
+                            <button id="auto-place-btn" class="btn btn-outline" title="Клавиша A">
+                                🎲 Случайно (A)
+                            </button>
+                            <button id="clear-fleet-btn" class="btn btn-outline">
+                                🗑 Очистить
+                            </button>
+                        </div>
+                        <button id="ready-combat-btn" class="btn btn-primary btn-block" disabled>
+                            Приказ: В бой!
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Поле расстановки игрока -->
+                <div class="board-arena">
+                    <div class="arena-header">
+                        <h2>Дислокация вашей эскадры</h2>
+                        <span id="placement-status" class="status-indicator">Расставьте все 10 кораблей</span>
+                    </div>
+
+                    <div class="grid-frame">
+                        <div id="placement-board" class="tactical-board player-fleet"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Экран 4: Арена боя -->
+        <section id="battle-screen" class="view-screen hidden">
+            <!-- Боевой статус и инфо о раунде -->
+            <div class="battle-hud">
+                <div class="hud-player">
+                    <div class="hud-avatar">⚓</div>
+                    <div class="hud-details">
+                        <span id="battle-player-name" class="hud-name">Вы</span>
+                        <span id="battle-player-status" class="hud-fleet-status">Флот готов: 10/10</span>
+                    </div>
+                </div>
+
+                <div class="hud-turn-banner" id="hud-turn-banner">
+                    <div class="turn-pulse-dot"></div>
+                    <span id="hud-turn-text">ВАШ ЗАЛП</span>
+                </div>
+
+                <div class="hud-player enemy">
+                    <div class="hud-details align-right">
+                        <span id="battle-enemy-name" class="hud-name">Противник</span>
+                        <span id="battle-enemy-status" class="hud-fleet-status">Флот врага: 10/10</span>
+                    </div>
+                    <div class="hud-avatar enemy">🎯</div>
+                </div>
+            </div>
+
+            <!-- Игровые поля -->
+            <div class="battle-arena-boards">
+                <!-- Ваша эскадра -->
+                <div class="board-column">
+                    <div class="board-title-bar">
+                        <h3>Ваша эскадра</h3>
+                        <span class="board-badge player-badge">Оборона</span>
+                    </div>
+                    <div class="grid-frame">
+                        <div id="combat-player-board" class="tactical-board player-fleet"></div>
+                    </div>
+                    <div class="board-footer-stats">
+                        <span>Попаданий по вам: <strong id="combat-enemy-hits">0</strong></span>
+                    </div>
+                </div>
+
+                <!-- Поле противника -->
+                <div class="board-column">
+                    <div class="board-title-bar">
+                        <h3>Сектор противника</h3>
+                        <span class="board-badge enemy-badge">Цель атаки</span>
+                    </div>
+                    <div class="grid-frame">
+                        <div id="combat-enemy-board" class="tactical-board enemy-fleet"></div>
+                    </div>
+                    <div class="board-footer-stats">
+                        <span>Ваших попаданий: <strong id="combat-player-hits">0</strong></span>
+                    </div>
+                </div>
+
+                <!-- Боковая тактическая панель: Журнал и Чат -->
+                <div class="battle-sidebar">
+                    <div class="sidebar-block">
+                        <div class="block-header">
+                            <h4>Хроника боя</h4>
+                        </div>
+                        <div id="battle-log" class="battle-log-feed"></div>
+                    </div>
+
+                    <div id="battle-chat-panel" class="sidebar-block chat-block">
+                        <div class="block-header">
+                            <h4>Связь штаба</h4>
+                        </div>
+                        <div id="chat-messages" class="chat-feed"></div>
+                        <div class="chat-quick-phrases">
+                            <button class="quick-phrase-btn" data-text="Удачи в бою!">Удачи!</button>
+                            <button class="quick-phrase-btn" data-text="Мимо цели!">Мимо!</button>
+                            <button class="quick-phrase-btn" data-text="Отличный залп!">Залп!</button>
+                            <button class="quick-phrase-btn" data-text="Хорошая игра! GG">GG</button>
+                        </div>
+                        <div class="chat-input-bar">
+                            <input type="text" id="chat-input" placeholder="Сообщение..." maxlength="120">
+                            <button id="chat-send-btn" class="btn btn-sm btn-primary">Отправить</button>
+                        </div>
+                    </div>
+
+                    <button id="surrender-btn" class="btn btn-ghost btn-sm btn-block text-danger">
+                        Признать поражение
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Модальное окно: Таблица лидеров -->
+        <div id="leaderboard-modal" class="modal-overlay hidden">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h3>🏆 Таблица лидеров флота</h3>
+                    <button id="close-leaderboard-btn" class="btn-close">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <table class="leaderboard-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Командир</th>
+                                <th>Рейтинг ELO</th>
+                                <th>Побед</th>
+                                <th>Винрейт</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboard-body">
+                            <!-- Строки генерируются динамически -->
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
 
-        <!-- Главный экран игры -->
-        <div id="game-screen" class="hidden">
-            <!-- Шапка с информацией -->
-            <div id="game-header">
-                <div id="player-info">
-                    <span id="player-name"></span>
-                    <span>Рейтинг: <span id="player-rating"></span></span>
-                    <span>Победы: <span id="player-wins"></span></span>
-                    <span>Поражения: <span id="player-losses"></span></span>
-                </div>
-                <button id="logout-btn">Выйти</button>
-            </div>
+        <!-- Модальное окно: Итоги сражения -->
+        <div id="game-over-modal" class="modal-overlay hidden">
+            <div class="modal-card modal-game-over">
+                <div id="game-over-icon" class="result-icon">🏆</div>
+                <h2 id="game-over-title">ПОБЕДА!</h2>
+                <p id="game-over-subtitle" class="result-subtitle">Флот противника полностью уничтожен!</p>
 
-            <div id="game-container">
-                <!-- Левый блок: верфь и управление -->
-                <div id="left-panel">
-                    <div class="panel">
-                        <h3>Флот</h3>
-                        <div id="shipyard">
-                            <!-- Корабли появятся здесь -->
-                        </div>
-                        <div id="ship-stats">
-                            <div>Размещено: <span id="placed-count">0</span>/10</div>
-                        </div>
+                <div class="result-metrics">
+                    <div class="metric-box">
+                        <span class="metric-label">Рейтинг ELO</span>
+                        <strong id="result-elo-change" class="metric-val text-success">+15 ELO</strong>
                     </div>
-
-                    <div class="panel">
-                        <h3>Управление</h3>
-                        <div class="button-group">
-                            <button id="rotate-btn">↻ Повернуть (R)</button>
-                            <button id="find-match-btn">Найти игру</button>
-                            <button id="ready-btn" disabled>Готов к бою!</button>
-                        </div>
-                        <div id="game-status">Расставьте корабли</div>
+                    <div class="metric-box">
+                        <span class="metric-label">Ваша меткость</span>
+                        <strong id="result-accuracy" class="metric-val">68%</strong>
                     </div>
-
-                    <div class="panel">
-                        <h3>Чат</h3>
-                        <div id="chat-messages"></div>
-                        <div class="chat-input">
-                            <input type="text" id="chat-input" placeholder="Сообщение...">
-                            <button id="send-chat-btn">Отправить</button>
-                        </div>
+                    <div class="metric-box">
+                        <span class="metric-label">Всего залпов</span>
+                        <strong id="result-shots" class="metric-val">34</strong>
                     </div>
                 </div>
 
-                <!-- Центр: игровые поля -->
-                <div id="center-panel">
-                    <div class="boards-container">
-                        <div class="board-wrapper">
-                            <h3>Ваше поле</h3>
-                            <div id="player-board" class="board"></div>
-                        </div>
-                        <div class="board-wrapper">
-                            <h3>Поле противника</h3>
-                            <div id="enemy-board" class="board"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Правый блок: лог и информация -->
-                <div id="right-panel">
-                    <div class="panel">
-                        <h3>Лог игры</h3>
-                        <div id="game-log"></div>
-                    </div>
-
-                    <div class="panel">
-                        <h3>Информация</h3>
-                        <div id="opponent-info">Противник: не найден</div>
-                        <div id="turn-info">Ход: ваш</div>
-                        <div id="room-info">Комната: -</div>
-                    </div>
+                <div class="modal-footer-actions">
+                    <button id="game-over-rematch-btn" class="btn btn-primary">Сыграть снова</button>
+                    <button id="game-over-lobby-btn" class="btn btn-outline">В главное меню</button>
                 </div>
             </div>
         </div>
+
+        <!-- Всплывающие уведомления (Toasts) -->
+        <div id="toast-container" class="toast-container"></div>
     </div>
 
     <script src="/static/battleship.js"></script>
